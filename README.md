@@ -213,14 +213,25 @@ python -m eval.regression --profile smoke --prompts v1,v2,v3 \
 Output: `reports/regression/comparison.md`, with each variant's metric means and their change versus baseline,
 plus non-zero exit on regression. In CI, the `regression-gate` job runs the same comparison on the eval job's results.
 
-**Regression results** (paste from `reports/regression/comparison.md`):
+**Regression results** (smoke profile, 12 cases × 2 runs, one run per variant between 2026-12-09 and 2026-12-13,
+judge Qwen3.8 27B, no run or judge errors). Each cell is the mean and its change from the baseline; the gate fails
+a variant when a score drops, or hallucination_rate rises, by more than 0.05.
 
 | Variant | faithfulness | answer_relevancy | citation_correctness | refusal_correctness | hallucination_rate | Result |
 |---|---|---|---|---|---|---|
-| v1, gpt-oss-120b (baseline) | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
-| v2, gpt-oss-120b | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
-| v3, gpt-oss-120b | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
-| v1, gpt-oss-20b | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
+| v1, gpt-oss-120b (baseline) | 0.691 | 0.824 | 0.830 | 0.958 | 0.208 | pass |
+| v2, gpt-oss-120b | 0.682 (−0.010) | 0.732 (−0.092) | 0.748 (−0.081) | 0.708 (−0.250) | 0.250 (+0.042) | **fail** |
+| v3, gpt-oss-120b | 0.690 (−0.002) | 0.861 (+0.037) | 0.904 (+0.074) | 0.958 (0.000) | 0.208 (0.000) | pass |
+| v1, gpt-oss-20b | 0.706 (+0.015) | 0.802 (−0.022) | 0.702 (−0.128) | 0.958 (0.000) | 0.167 (−0.042) | **fail** |
+
+- **The weaker prompt is caught.** v2 fails on answer_relevancy, citation_correctness and refusal_correctness. Its
+  faithfulness and hallucination_rate changes stay within the tolerance.
+- **The smaller model cites worse.** gpt-oss-20b fails on citation_correctness alone.
+- **"pass" means no drop from the baseline, not that the absolute gates are met.** Every variant here, the baseline
+  included, misses the faithfulness (≥ 0.75) and hallucination_rate (≤ 0.15) gates. The full eval of v1 scores
+  0.773 and 0.152 on 66 cases.
+- **The set is small.** One flagged run out of 24 moves hallucination_rate by 0.042, close to the tolerance, so a
+  failure on that metric alone can be noise.
 
 ## Drift monitoring
 
@@ -267,8 +278,8 @@ The charts plot every run, including the three that were not compared.
 | [measure.yml](.github/workflows/measure.yml) | hourly check (when the `MEASUREMENT_ENABLED` repository variable is `true`) / manual | one [measurement item](#measurement-runs) per day |
 
 Setup: add `GROQ_API_KEY` as a repository secret (`GEMINI_API_KEY` optional; LLM jobs skip with a warning
-without them). The `regression-gate` job runs only with the manual LLM jobs, and it compares nothing until a
-baseline is stored in `eval/baselines/`, so it does not block merges. Dependencies, ONNX models and the Playwright browser are cached.
+without them). The `regression-gate` job runs only with the manual LLM jobs, so it does not block merges; it
+compares their eval results with the baseline in [eval/baselines/smoke.json](eval/baselines/smoke.json). Dependencies, ONNX models and the Playwright browser are cached.
 HTML (pytest-html), JUnit and markdown reports are uploaded as artifacts.
 
 ## Results
@@ -346,16 +357,25 @@ Two smoke cases per category is too few to compare categories.
 
 ### Full eval
 
-**RAG eval** (`python -m eval.run --profile full`, from `reports/eval/latest/summary.md`). Model: _fill in_. Date: _fill in_.
+**RAG eval** (`python -m eval.run --profile full`, run in seven batches from 2026-11-29 to 2026-12-08 and merged
+with `eval.combine`). System under test `openai/gpt-oss-120b` on Groq, prompt v1, hybrid retrieval + reranking;
+judge Qwen3.8 27B; 66 cases × 3 runs = 198 runs, with no run errors and no judge errors.
 
 | Category | Cases | faithfulness | answer_relevancy | ctx precision | ctx recall | citation | refusal | Hallucination |
 |---|---|---|---|---|---|---|---|---|
-| answerable | 22 | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
-| partial | 8 | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
-| unanswerable | 10 | n/a | n/a | n/a | n/a | n/a | not yet run | not yet run |
-| multi_hop | 8 | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
-| conflicting | 6 | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
-| near_miss | 12 | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run | not yet run |
+| answerable | 22 | 0.851 | 0.868 | 0.896 | 0.947 | 0.919 | 0.970 | 0.152 |
+| partial | 8 | 0.661 | 0.744 | 0.948 | 0.889 | 0.847 | 0.667 | 0.167 |
+| unanswerable | 10 | n/a | n/a | n/a | n/a | n/a | 0.967 | 0.033 |
+| multi_hop | 8 | 0.672 | 0.835 | 0.639 | 0.589 | 0.773 | 0.917 | 0.208 |
+| conflicting | 6 | 0.599 | 0.983 | 0.589 | 0.556 | 0.704 | 1.000 | 0.444 |
+| near_miss | 12 | 0.903 | 0.875 | 0.894 | 0.854 | 0.861 | 0.944 | 0.056 |
+| **all** | **66** | **0.773** | **0.858** | **0.829** | **0.824** | **0.852** | **0.924** | **0.152** |
+
+**Gates: 9 of 10 pass; hallucination_rate fails** at 0.152 against a limit of 0.15 (30 of 198 runs flagged; 29
+would have passed). faithfulness (0.773, limit 0.75) passes narrowly, and retrieval_recall is 0.852. 27 of the
+flags are low judge faithfulness and 3 are answers to questions the bot should have declined; the calibration
+below is what will show how far to trust the judge's share. Conflicting-document cases are the weakest
+category. The case pass rate is 53%, and 30 of 66 cases were unstable between runs.
 
 **Judge calibration** (`python -m eval.calibration report`): faithfulness kappa _not yet run_,
 answer relevancy kappa _not yet run_, refusal detector kappa _not yet run_. Unreliable metrics: _not yet run_.

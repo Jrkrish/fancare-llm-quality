@@ -61,7 +61,7 @@ def label(items: list[dict], ask=input) -> list[dict]:
         print("\n" + "=" * 80 + f"\n[{i}/{len(items)}] {item['item_id']} ({item['category']}, expected: {item['expected_behavior']})")
         print(f"\nQUESTION: {item['question']}\n\nRETRIEVED CONTEXT:")
         for p in item["retrieved"] or ["(nothing retrieved)"]:
-            print(f"  - {p[:400]}")
+            print(f"  - {p}")  # in full: the judge saw all of it, so the labeller must too
         print(f"\nANSWER: {item['answer']}\n")
         for field, prompt in (("faithful", "Every claim supported by the context?"),
                               ("relevant", "Answers what was asked?"),
