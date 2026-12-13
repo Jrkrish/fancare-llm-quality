@@ -1,0 +1,24 @@
+{
+  "profile": "smoke",
+  "variant": "v1, groq:openai/gpt-oss-120b, hybrid",
+  "run_id": "20261209T164846Z-7abcbb",
+  "created_at": "2026-12-13T16:40:44.368643+00:00",
+  "metrics": {
+    "answer_relevancy": 0.8241792929292929,
+    "citation_correctness": 0.8296296296296296,
+    "faithfulness": 0.6913860830527496,
+    "no_hallucination": 0.7916666666666666,
+    "refusal_correctness": 0.9583333333333334,
+    "retrieval_recall": 0.7833333333333333,
+    "hallucination_rate": 0.20833333333333334,
+    "latency_p50_ms": 3119.5,
+    "latency_p95_ms": 34666.99999999999,
+    "cost_usd_total": 0.017832,
+    "error_rate": 0.0,
+    "judge_error_rate": 0.0,
+    "case_pass_rate": 0.5,
+    "unstable_cases": 4,
+    "n_cases": 12,
+    "n_runs": 24
+  }
+}
