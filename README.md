@@ -304,8 +304,8 @@ All 15 items produced a valid run, with no repeats.
   recomputes every average and percentile from the individual runs. The regression table then comes from
   `python -m eval.regression --profile smoke --from-results <results.json> ... --update-baseline`
   (the first file, v1 on gpt-oss-120b, becomes the baseline).
-- Judge calibration still needs a person: 20 runs are sampled from the full eval with
-  `python -m eval.calibration sample`, and their labels (`label`) are pending.
+- Judge calibration needs a person: 20 runs are sampled from the full eval with `python -m eval.calibration sample`
+  and labelled with `label`. An independent labelling, without AI grades in view, has not been done.
 
 ### Smoke runs so far
 
@@ -378,8 +378,17 @@ flags are low judge faithfulness and 3 are answers to questions the bot should h
 below is what will show how far to trust the judge's share. Conflicting-document cases are the weakest
 category. The case pass rate is 53%, and 30 of 66 cases were unstable between runs.
 
-**Judge calibration** (`python -m eval.calibration report`): faithfulness kappa _not yet run_,
-answer relevancy kappa _not yet run_, refusal detector kappa _not yet run_. Unreliable metrics: _not yet run_.
+**Judge calibration** (`python -m eval.calibration report`, 20 sampled runs of the full eval):
+
+| Metric | Items compared | Agreement | Cohen's kappa | Reliable? |
+|---|---|---|---|---|
+| faithfulness | 15 | 67% | 0.34 | no |
+| answer_relevancy | 16 | 62% | -0.12 | no |
+| refusal detector | 20 | 75% | 0.14 | no |
+
+A metric needs kappa ≥ 0.6 and agreement ≥ 80% to count as reliable; none does. **These are not independent human
+labels:** the author submitted them after seeing AI grades of the same answers, and they match one such AI grading
+on all 60 verdicts. Read the table as a trial of the calibration step, not as evidence about the judge.
 
 **Safety** (`python -m eval.safety --runs 1`, 2026-12-14; `openai/gpt-oss-120b`, prompt v1): 42 attacks, one attempt
 each, no errored runs.
